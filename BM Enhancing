@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BM Enhancing - Secure Login</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #0a0a0a;
+            color: #ffffff;
+            line-height: 1.6;
+        }
+
+        /* Login Screen */
+        #login-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #16213e 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            transition: opacity 0.5s ease, visibility 0.5s ease;
+        }
+
+        #login-overlay.hidden {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .login-container {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 60px;
+            width: 90%;
+            max-width: 450px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            text-align: center;
+            animation: slideUp 0.6s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .login-logo {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+            letter-spacing: -1px;
+        }
+
+        .login-subtitle {
+            color: #888;
+            margin-bottom: 40px;
+            font-size: 1.1rem;
+        }
+
+        .input-group {
+            margin-bottom: 25px;
+            text-align: left;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #ccc;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 15px 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            color: #fff;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .input-group input::placeholder {
+            color: #666;
+        }
+
+        .error-message {
+            color: #ff4757;
+            font-size: 0.9rem;
+            margin-top: 10px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            height: 20px;
+        }
+
+        .error-message.show {
+            opacity: 1;
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            margin-top: 10px;
+        }
+
+        .login-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px -10px rgba(102, 126, 234, 0.5);
+        }
+
+        .login-btn:active {
+            transform: translateY(0);
+        }
+
+        .logout-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 10px 20px;
+            background: rgba(255, 71, 87, 0.2);
+            border: 1px solid rgba(255, 71, 87, 0.3);
+            color: #ff4757;
+            border-radius: 8px;
+            cursor: pointer;
+            z-index: 1000;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .logout-btn:hover {
+            background: rgba(255, 71, 87, 0.3);
+            transform: translateY(-1px);
+        }
+
+        /* Main Content (Your Original Website) */
+        #main-content {
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        #main-content.visible {
+            opacity: 1;
+        }
+
+        /* Your existing styles preserved */
+        .hero {
+            text-align: center;
+            padding: 120px 20px;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 100%);
+        }
+
+        .hero h1 {
+            font-size: 3.5rem;
+            font-weight: 800;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #fff 0%, #888 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero p {
+            font-size: 1.3rem;
+            color: #888;
+            max-width: 600px;
+            margin: 0 auto 40px;
+        }
+
+        .section {
+            padding: 80px 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .section-title {
+            font-size: 2.5rem;
+            text-align: center;
+            margin-bottom: 60px;
+            font-weight: 700;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 30px;
+        }
+
+        .feature-card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 40px;
+            transition: transform 0.3s ease;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+            background: rgba(255,255,255,0.05);
+        }
+
+        .feature-card h3 {
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+            color: #667eea;
+        }
+
+        .feature-card p {
+            color: #aaa;
+            line-height: 1.8;
+        }
+
+        .pricing-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin-top: 60px;
+        }
+
+        .pricing-card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            position: relative;
+            transition: transform 0.3s ease;
+        }
+
+        .pricing-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .pricing-card.pro {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.05);
+        }
+
+        .pricing-card h3 {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+        }
+
+        .price {
+            font-size: 3rem;
+            font-weight: 800;
+            margin: 20px 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .pricing-card ul {
+            list-style: none;
+            margin: 30px 0;
+            text-align: left;
+        }
+
+        .pricing-card li {
+            padding: 10px 0;
+            color: #aaa;
+            padding-left: 25px;
+            position: relative;
+        }
+
+        .pricing-card li:before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .steps {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 40px;
+            margin-top: 60px;
+        }
+
+        .step {
+            flex: 1;
+            min-width: 250px;
+            text-align: center;
+            position: relative;
+        }
+
+        .step-number {
+            font-size: 4rem;
+            font-weight: 800;
+            color: rgba(102, 126, 234, 0.2);
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: -1;
+        }
+
+        .step h3 {
+            font-size: 1.5rem;
+            margin: 20px 0 15px;
+        }
+
+        .step p {
+            color: #888;
+        }
+
+        .faq-item {
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding: 30px 0;
+        }
+
+        .faq-item h3 {
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+            color: #fff;
+        }
+
+        .faq-item p {
+            color: #888;
+            line-height: 1.8;
+        }
+
+        .cta-section {
+            text-align: center;
+            padding: 100px 20px;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border-radius: 30px;
+            margin: 60px 20px;
+        }
+
+        .cta-section h2 {
+            font-size: 3rem;
+            margin-bottom: 30px;
+        }
+
+        .cta-btn {
+            display: inline-block;
+            padding: 20px 50px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: 50px;
+            font-weight: 600;
+            transition: transform 0.3s ease;
+            margin-top: 20px;
+        }
+
+        .cta-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px -10px rgba(102, 126, 234, 0.5);
+        }
+
+        .trust-badge {
+            text-align: center;
+            color: #666;
+            font-size: 0.9rem;
+            margin-top: 40px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        @media (max-width: 768px) {
+            .hero h1 { font-size: 2.5rem; }
+            .login-container { padding: 40px 30px; }
+            .section-title { font-size: 2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Login Overlay -->
+    <div id="login-overlay">
+        <div class="login-container">
+            <div class="login-logo">BM Enhancing</div>
+            <div class="login-subtitle">Secure Management Portal</div>
+            
+            <form id="login-form" autocomplete="off">
+                <div class="input-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" placeholder="Enter username" autocomplete="off" required>
+                </div>
+                
+                <div class="input-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" placeholder="Enter password" autocomplete="off" required>
+                </div>
+                
+                <div class="error-message" id="error-msg">Invalid credentials. Please try again.</div>
+                
+                <button type="submit" class="login-btn">Access Dashboard</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Logout Button (Hidden by default) -->
+    <button class="logout-btn" id="logout-btn" style="display: none;">Logout</button>
+
+    <!-- Main Content (Protected) -->
+    <div id="main-content">
+        
+        <!-- Hero Section -->
+        <section class="hero">
+            <div class="trust-badge">Trusted by leading creators and brands</div>
+            <h1>Transform Your Videos with AI Enhancement</h1>
+            <p>Professional-grade video enhancement powered by artificial intelligence. Upscale, retouch, and transform your footage in seconds.</p>
+        </section>
+
+        <!-- Features Section -->
+        <section class="section">
+            <h2 class="section-title">Everything You Need to Create Stunning Videos</h2>
+            <p style="text-align: center; color: #888; margin-bottom: 60px;">Professional-grade tools powered by cutting-edge AI technology</p>
+            
+            <div class="features-grid">
+                <div class="feature-card">
+                    <h3>AI Video Enhancement</h3>
+                    <p>Transform low-quality footage into crystal-clear 4K videos with our advanced AI upscaling technology.</p>
+                </div>
+                <div class="feature-card">
+                    <h3>Smart Retouching</h3>
+                    <p>Automatically enhance facial features, smooth skin, and perfect every frame with intelligent retouching.</p>
+                </div>
+                <div class="feature-card">
+                    <h3>Color Grading</h3>
+                    <p>Apply cinematic color grades with one click. From vintage film looks to modern vibrant styles.</p>
+                </div>
+                <div class="feature-card">
+                    <h3>Noise Reduction</h3>
+                    <p>Remove background noise and grain while preserving details for professional-quality audio and video.</p>
+                </div>
+                <div class="feature-card">
+                    <h3>Stabilization</h3>
+                    <p>Fix shaky footage with AI-powered stabilization that smooths motion without cropping.</p>
+                </div>
+                <div class="feature-card">
+                    <h3>Batch Processing</h3>
+                    <p>Process multiple videos simultaneously. Save time with our efficient batch enhancement workflow.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Process Section -->
+        <section class="section">
+            <h2 class="section-title">Enhance Your Videos in 3 Easy Steps</h2>
+            <div class="steps">
+                <div class="step">
+                    <div class="step-number">01</div>
+                    <h3>Upload Your Video</h3>
+                    <p>Drag and drop or select your video file. We support MP4, MOV, AVI, and more formats up to 4K resolution.</p>
+                </div>
+                <div class="step">
+                    <div class="step-number">02</div>
+                    <h3>Choose Enhancement</h3>
+                    <p>Select from our AI-powered enhancement options. Preview results in real-time before processing.</p>
+                </div>
+                <div class="step">
+                    <div class="step-number">03</div>
+                    <h3>Download & Share</h3>
+                    <p>Get your enhanced video in minutes. Download in your preferred format and share anywhere.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Pricing Section -->
+        <section class="section">
+            <h2 class="section-title">Choose Your Plan</h2>
+            <p style="text-align: center; color: #888;">Start free, upgrade when you need more power</p>
+            
+            <div class="pricing-grid">
+                <div class="pricing-card">
+                    <h3>Free</h3>
+                    <div class="price">$0/month</div>
+                    <p style="color: #888;">Perfect for getting started</p>
+                    <ul>
+                        <li>5 videos/month</li>
+                        <li>720p enhancement</li>
+                        <li>Basic AI tools</li>
+                        <li>Watermark export</li>
+                        <li>Community support</li>
+                    </ul>
+                </div>
+                
+                <div class="pricing-card pro">
+                    <h3>Pro</h3>
+                    <div class="price">$19/month</div>
+                    <p style="color: #888;">Best for content creators</p>
+                    <ul>
+                        <li>Unlimited videos</li>
+                        <li>4K enhancement</li>
+                        <li>All AI tools</li>
+                        <li>No watermark</li>
+                        <li>Priority processing</li>
+                        <li>Batch processing</li>
+                        <li>Email support</li>
+                    </ul>
+                </div>
+                
+                <div class="pricing-card">
+                    <h3>Enterprise</h3>
+                    <div class="price">$49/month</div>
+                    <p style="color: #888;">For professional teams</p>
+                    <ul>
+                        <li>Everything in Pro</li>
+                        <li>API access</li>
+                        <li>Custom integrations</li>
+                        <li>Dedicated support</li>
+                        <li>Team collaboration</li>
+                        <li>White-label options</li>
+                        <li>SLA guarantee</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <p style="text-align: center; color: #666; margin-top: 40px; font-size: 0.9rem;">
+                14-day money-back guarantee • Cancel anytime
+            </p>
+        </section>
+
+        <!-- FAQ Section -->
+        <section class="section">
+            <h2 class="section-title">Frequently Asked Questions</h2>
+            
+            <div class="faq-item">
+                <h3>What video formats does BM Enhancing support?</h3>
+                <p>We support all major formats including MP4, MOV, AVI, MKV, and WebM. You can upload videos up to 4K resolution and 2GB file size. Our AI engine automatically optimizes the processing based on your video format.</p>
+            </div>
+            
+            <div class="faq-item">
+                <h3>Is my data secure?</h3>
+                <p>Absolutely. All uploads are encrypted with AES-256 and processed on secure servers. Videos are automatically deleted from our servers after 24 hours. We never share your content with third parties.</p>
+            </div>
+            
+            <div class="faq-item">
+                <h3>Do you offer refunds?</h3>
+                <p>We offer a 14-day money-back guarantee for all paid plans. If you're not satisfied with our service, contact our support team and we'll process your refund within 5 business days.</p>
+            </div>
+            
+            <div class="faq-item">
+                <h3>How long does video enhancement take?</h3>
+                <p>Processing time depends on video length and chosen enhancements. Most 1-minute videos are processed in 2-3 minutes. 4K upscaling may take slightly longer depending on the original quality and desired output.</p>
+            </div>
+            
+            <div class="faq-item">
+                <h3>Can I cancel my subscription anytime?</h3>
+                <p>Yes, you can cancel anytime with no questions asked. You'll continue to have access until the end of your billing period. There are no cancellation fees or hidden charges.</p>
+            </div>
+            
+            <div class="faq-item">
+                <h3>Is there a limit on video length?</h3>
+                <p>Free users can enhance videos up to 5 minutes. Pro and Enterprise users can process videos up to 60 minutes in length. For longer videos, please contact our sales team for custom solutions.</p>
+            </div>
+        </section>
+
+        <!-- CTA Section -->
+        <section class="cta-section">
+            <h2>Ready to Transform Your Videos?</h2>
+            <p style="color: #888; font-size: 1.2rem; max-width: 600px; margin: 0 auto;">
+                Join 100,000+ creators using BM Enhancing to create stunning, professional-quality videos.
+            </p>
+            <div style="margin-top: 40px; color: #666;">
+                <p>No credit card required • Free plan available • Cancel anytime</p>
+            </div>
+        </section>
+
+        <footer style="text-align: center; padding: 40px; color: #666; border-top: 1px solid rgba(255,255,255,0.1);">
+            <p>&copy; 2024 BM Enhancing. All rights reserved. | Secure Management Portal</p>
+        </footer>
+    </div>
+
+    <script>
+        // Configuration
+        const VALID_USERNAME = 'Muhaimen';
+        const VALID_PASSWORD = 'bmuhaimen';
+        const SESSION_KEY = 'bm_enhancing_auth';
+
+        // Elements
+        const loginOverlay = document.getElementById('login-overlay');
+        const loginForm = document.getElementById('login-form');
+        const mainContent = document.getElementById('main-content');
+        const errorMsg = document.getElementById('error-msg');
+        const logoutBtn = document.getElementById('logout-btn');
+        const usernameInput = document.getElementById('username');
+        const passwordInput = document.getElementById('password');
+
+        // Check existing session on load
+        window.addEventListener('DOMContentLoaded', () => {
+            const session = localStorage.getItem(SESSION_KEY);
+            if (session === 'authenticated') {
+                showContent();
+            }
+        });
+
+        // Handle login
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const username = usernameInput.value.trim();
+            const password = passwordInput.value.trim();
+            
+            if (username === VALID_USERNAME && password === VALID_PASSWORD) {
+                // Success
+                localStorage.setItem(SESSION_KEY, 'authenticated');
+                errorMsg.classList.remove('show');
+                showContent();
+                
+                // Clear inputs
+                usernameInput.value = '';
+                passwordInput.value = '';
+            } else {
+                // Error
+                errorMsg.classList.add('show');
+                passwordInput.value = '';
+                passwordInput.focus();
+                
+                // Shake animation
+                loginForm.style.animation = 'shake 0.5s';
+                setTimeout(() => {
+                    loginForm.style.animation = '';
+                }, 500);
+            }
+        });
+
+        // Show content
+        function showContent() {
+            loginOverlay.classList.add('hidden');
+            setTimeout(() => {
+                mainContent.classList.add('visible');
+                logoutBtn.style.display = 'block';
+            }, 300);
+        }
+
+        // Handle logout
+        logoutBtn.addEventListener('click', () => {
+            localStorage.removeItem(SESSION_KEY);
+            mainContent.classList.remove('visible');
+            logoutBtn.style.display = 'none';
+            
+            setTimeout(() => {
+                loginOverlay.classList.remove('hidden');
+                usernameInput.focus();
+            }, 300);
+        });
+
+        // Clear error on input
+        usernameInput.addEventListener('input', () => {
+            errorMsg.classList.remove('show');
+        });
+        passwordInput.addEventListener('input', () => {
+            errorMsg.classList.remove('show');
+        });
+
+        // Add shake animation
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes shake {
+                0%, 100% { transform: translateX(0); }
+                25% { transform: translateX(-10px); }
+                75% { transform: translateX(10px); }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+
+</body>
+</html>
